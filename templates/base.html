@@ -1,49 +1,47 @@
+{% from '_macros.html' import csrf %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}ShelfWise{% endblock %}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    {% block head %}{% endblock %}
-    <style>
-        body { visibility: visible; }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6b93b">
+  <meta name="description" content="ShelfWise is a small lending library. Browse the shelf, borrow a book, bring it back in a week.">
+  <title>{% block title %}ShelfWise{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6b93b'/%3E%3Cpath fill='%233a0a1e' d='M6 7h5v18H6z'/%3E%3Cpath fill='%23c92f1b' d='M12 10h5v15h-5z'/%3E%3Cpath fill='%230e635e' d='m18 9 5-1 4 16-5 1z'/%3E%3C/svg%3E">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/anybody-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=2">
+  <script src="{{ url_for('static', filename='shelf.js') }}?v=2" defer></script>
 </head>
-<body>
-    <header class="navbar">
-        <div class="container nav-inner">
-            <a class="brand" href="/">ShelfWise</a>
-            <nav class="nav-links">
-                {% if session.get('username') %}
-                    <span class="muted">Hi, {{ session['username'] }}</span>
-                    {% if session.get('role') == 'librarian' %}
-                        <a class="nav-link" href="/view_books">Books</a>
-                        <a class="nav-link" href="/add_book">Add Book</a>
-                        <a class="nav-link" href="/all_transactions">Transactions</a>
-                    {% else %}
-                        <a class="nav-link" href="/view_books">Browse</a>
-                        <a class="nav-link" href="/my_transactions">My Books</a>
-                    {% endif %}
-                    <a class="btn btn-danger btn-sm" href="/logout">Logout</a>
-                {% else %}
-                    <a class="nav-link" href="/login_librarian">Librarian Login</a>
-                    <a class="nav-link" href="/login_member">Member Login</a>
-                {% endif %}
-            </nav>
-        </div>
-    </header>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/">ShelfWise</a>
+    <nav aria-label="Main">
+      <a href="/books">Catalogue</a>
+      {% if role == 'librarian' %}
+        <a href="/all_transactions">Loans</a>
+        <a href="/add_book">Add a book</a>
+      {% elif role == 'member' %}
+        <a href="/my_transactions">My loans</a>
+      {% endif %}
+      {% if user %}
+        <form method="post" action="/logout">{{ csrf() }}<button class="textlink" title="Logged in as {{ user }}">Log out</button></form>
+      {% else %}
+        <a href="/login_member">Log in</a>
+        <form method="post" action="/demo">{{ csrf() }}<button class="btn small">Try the demo</button></form>
+      {% endif %}
+    </nav>
+  </header>
 
-    <main class="container page">
-        {% block content %}{% endblock %}
-    </main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="notes" role="status">{% for kind, text in messages %}<p class="note {{ kind }}">{{ text }}</p>{% endfor %}</div>{% endif %}
+  {% endwith %}
 
-    <footer class="footer container">
-        <span class="muted">&copy; {{ current_year }} ShelfWise</span>
-    </footer>
+  <main id="main">{% block content %}{% endblock %}</main>
+
+  <footer class="foot">
+    <p>Loans last {{ loan_days }} days. After that it's ${{ fine_per_day }} a day.</p>
+    <p>{% if not user %}<a href="/login_librarian">Librarian login</a>{% endif %} <span>&copy; {{ current_year }} ShelfWise</span></p>
+  </footer>
 </body>
 </html>
-

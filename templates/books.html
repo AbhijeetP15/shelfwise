@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import cover, stock %}
+{% block title %}Catalogue | ShelfWise{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="pagehead">
+    <h1>Catalogue</h1>
+    <form class="find" action="/books" role="search">
+      {% if genre %}<input type="hidden" name="genre" value="{{ genre }}">{% endif %}
+      {% if available %}<input type="hidden" name="available" value="1">{% endif %}
+      <div class="findrow">
+        <input name="q" type="search" value="{{ q }}" aria-label="Search the catalogue" placeholder="Title, author, genre or ISBN">
+        <button class="btn">Search</button>
+      </div>
+    </form>
+  </div>
+
+  <nav class="genres" aria-label="Filter by genre">
+    <a href="{{ link(genre='') }}"{% if not genre %} aria-current="true"{% endif %}>All genres</a>
+    {% for g, n in genres %}{% set c = genre_colours(g) %}
+      <a href="{{ link(genre=g) }}" style="--bg:{{ c[0] }};--fg:{{ c[1] }}"{% if g == genre %} aria-current="true"{% endif %}><i></i>{{ g }} <small>{{ n }}</small></a>
+    {% endfor %}
+  </nav>
+
+  <p class="count">
+    <span>{{ total }} {{ 'book' if total == 1 else 'books' }}{% if q %} for “{{ q }}”{% endif %}{% if genre %} in {{ genre }}{% endif %}</span>
+    <a class="textlink" href="{{ link(available='' if available else '1') }}">{{ 'Include unavailable books' if available else 'Only show available books' }}</a>
+  </p>
+
+  {% if books %}
+  <ul class="grid">
+    {% for b in books %}
+    <li><a href="/books/{{ b.id }}">
+      {{ cover(b) }}
+      <strong>{{ b.title }}</strong>
+      <span class="by">{{ b.author }}</span>
+      {{ stock(b.copies) }}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><h2>Nothing on the shelf matches that</h2><p>Try a shorter search, or <a href="/books">see every book</a>.</p></div>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a class="btn" href="{{ link(page=page-1) }}">Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn" href="{{ link(page=page+1) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

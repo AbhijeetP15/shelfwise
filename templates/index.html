@@ -1,25 +1,56 @@
 {% extends 'base.html' %}
-{% block title %}Welcome · ShelfWise{% endblock %}
+{% from '_macros.html' import spine, csrf %}
+{% block title %}ShelfWise: a small lending library{% endblock %}
+{% block body_class %}home{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Welcome to ShelfWise</h1>
-  <p class="subtitle">A simple, modern library system — now in dark mode.</p>
+<section class="intro">
+  <h1>Pull one out.</h1>
+  <form class="find" action="/books" role="search">
+    <label for="q">{{ total }} books on the shelf. Find yours.</label>
+    <div class="findrow">
+      <input id="q" name="q" type="search" placeholder="Title, author or genre" autocomplete="off">
+      <button class="btn">Search</button>
+    </div>
+    <p class="hits" id="hits" role="status"></p>
+  </form>
 </section>
 
-<div class="cards">
-  <div class="card stack">
-    <h3>Librarian</h3>
-    <div class="row">
-      <a class="btn btn-primary" href="/login_librarian">Login</a>
-      <a class="btn btn-secondary" href="/signup_librarian">Sign Up</a>
-    </div>
+<div class="tools" hidden>
+  <div class="arrange" role="group" aria-label="Arrange the shelf">
+    <span>Arrange by</span>
+    <button type="button" data-sort="genre" aria-pressed="true">Genre</button>
+    <button type="button" data-sort="author" aria-pressed="false">Author</button>
+    <button type="button" data-sort="h" aria-pressed="false">Height</button>
   </div>
-  <div class="card stack">
-    <h3>Library Member</h3>
-    <div class="row">
-      <a class="btn btn-primary" href="/login_member">Login</a>
-      <a class="btn btn-secondary" href="/signup_member">Sign Up</a>
-    </div>
-  </div>
+  <button type="button" class="textlink" id="surprise">Pick one for me</button>
 </div>
+
+<div class="shelfwrap"><div class="shelf" id="shelf">
+  {% for b in books %}{{ spine(b, loop.first) }}{% endfor %}
+</div></div>
+{% if not books %}<p class="empty">The shelf is empty. A librarian can add the first book.</p>{% endif %}
+
+<dialog id="pulled" aria-labelledby="p-title">
+  <button type="button" class="close" aria-label="Put it back">&times;</button>
+  <div class="stage"><div class="tome">
+    <div class="face front"></div><div class="face back"></div>
+    <div class="face side"><span></span></div>
+    <div class="face pages"></div><div class="face top"></div><div class="face bottom"></div>
+  </div></div>
+  <div class="blurb">
+    <h2 id="p-title"></h2>
+    <p class="by"></p>
+    <p class="facts"><a class="genre"></a> <span class="stock"></span></p>
+    <div class="actions">
+      {% if role == 'librarian' %}
+        <a class="btn" data-href="/edit_book/">Edit this book</a>
+      {% elif role == 'member' %}
+        <form method="post" data-action="/borrow_book/">{{ csrf() }}<button class="btn borrow">Borrow it</button></form>
+      {% else %}
+        <form method="post" action="/demo">{{ csrf() }}<input type="hidden" name="next" data-next="/books/"><button class="btn borrow">Borrow as a guest</button></form>
+      {% endif %}
+      <a class="textlink" data-href="/books/">See full page</a>
+    </div>
+  </div>
+</dialog>
 {% endblock %}

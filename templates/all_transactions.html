@@ -1,34 +1,22 @@
 {% extends 'base.html' %}
-{% block title %}All Transactions · ShelfWise{% endblock %}
+{% block title %}Loans | ShelfWise{% endblock %}
 {% block content %}
-  <section class="stack">
-    <h1>All Transactions</h1>
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>User</th>
-            <th>Book</th>
-            <th>Borrowed</th>
-            <th>Returned</th>
-            <th>Fine</th>
-          </tr>
-        </thead>
-        <tbody>
-        {% for txn in transactions %}
-          <tr>
-            <td>{{ txn[0] }}</td>
-            <td>{{ txn[1] }}</td>
-            <td>{{ txn[2] }}</td>
-            <td>{{ txn[3] }}</td>
-            <td>{{ txn[4] if txn[4] else '—' }}</td>
-            <td>${{ txn[5] if txn[5] else '0.00' }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+<div class="page">
+  <h1>Loans</h1>
+  <p class="summary">{{ out }} {{ 'book is' if out == 1 else 'books are' }} out, {% if late %}<strong>{{ late }} late</strong>{% else %}none late{% endif %}. {{ empty }} {{ 'title has' if empty == 1 else 'titles have' }} no copies left.</p>
+  {% if loans %}
+  <div class="tablewrap"><table>
+    <thead><tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Status</th><th class="num">Fine</th></tr></thead>
+    <tbody>{% for l in loans %}<tr>
+      <td><a href="/books/{{ l.book.id }}">{{ l.book.title }}</a></td>
+      <td>{{ l.username }}</td>
+      <td>{{ l.borrowed.strftime('%b %d, %Y') }}</td>
+      <td>{% if l.returned %}Returned {{ l.returned.strftime('%b %d, %Y') }}
+          {% elif l.days_left < 0 %}<strong class="late">{{ -l.days_left }} {{ 'day' if l.days_left == -1 else 'days' }} late</strong>
+          {% elif l.days_left == 0 %}Due today{% else %}Due in {{ l.days_left }} {{ 'day' if l.days_left == 1 else 'days' }}{% endif %}</td>
+      <td class="num">{% set f = l.fine if l.returned else l.owed %}{% if f %}${{ '%.2f'|format(f) }}{% else %}None{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty"><h2>No loans yet</h2><p>They'll show up here when a member borrows a book.</p></div>{% endif %}
+</div>
 {% endblock %}
-

@@ -1,32 +1,43 @@
 {% extends 'base.html' %}
-{% block title %}My Transactions · ShelfWise{% endblock %}
+{% from '_macros.html' import cover, csrf %}
+{% block title %}My loans | ShelfWise{% endblock %}
 {% block content %}
-  <section class="stack">
-    <h1>My Borrowed Books</h1>
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>Book ID</th>
-            <th>Title</th>
-            <th>Borrowed</th>
-            <th>Returned</th>
-            <th>Fine</th>
-          </tr>
-        </thead>
-        <tbody>
-        {% for txn in transactions %}
-          <tr>
-            <td>{{ txn[0] }}</td>
-            <td>{{ txn[1] }}</td>
-            <td>{{ txn[2] }}</td>
-            <td>{{ txn[3] if txn[3] else '—' }}</td>
-            <td>${{ txn[4] if txn[4] else '0.00' }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-{% endblock %}
+<div class="page">
+  <h1>My loans</h1>
+  {% if is_guest %}<p class="aside">You're using a guest account. It ends when you log out, and guest loans go back on the shelf after a day. <a href="/signup_member">Create an account</a> to keep your history.</p>{% endif %}
+  {% if current %}
+  <ul class="loans">
+    {% for l in current %}
+    <li>
+      <a href="/books/{{ l.book.id }}" tabindex="-1" aria-hidden="true">{{ cover(l.book) }}</a>
+      <div>
+        <h2><a href="/books/{{ l.book.id }}">{{ l.book.title }}</a></h2>
+        <p class="by">{{ l.book.author }}</p>
+        <p class="due{% if l.days_left < 0 %} late{% endif %}">
+          {% if l.days_left < 0 %}{{ -l.days_left }} {{ 'day' if l.days_left == -1 else 'days' }} late. You owe ${{ '%.2f'|format(l.owed) }} so far.
+          {% elif l.days_left == 0 %}Due today
+          {% else %}Due in {{ l.days_left }} {{ 'day' if l.days_left == 1 else 'days' }}{% endif %}
+        </p>
+        <div class="week" aria-hidden="true">{% for d in range(loan_days) %}<i{% if d < loan_days - l.days_left %} class="gone"{% endif %}></i>{% endfor %}</div>
+        <form method="post" action="/return_book/{{ l.book.id }}">{{ csrf() }}<button class="btn small">Return it</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><h2>You don't have any books out</h2><p><a class="btn" href="/">Go to the shelf</a></p></div>
+  {% endif %}
 
+  {% if past %}
+  <h2>Returned</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Book</th><th>Borrowed</th><th>Returned</th><th class="num">Fine</th></tr></thead>
+    <tbody>{% for l in past %}<tr>
+      <td><a href="/books/{{ l.book.id }}">{{ l.book.title }}</a></td>
+      <td>{{ l.borrowed.strftime('%b %d, %Y') }}</td><td>{{ l.returned.strftime('%b %d, %Y') }}</td>
+      <td class="num">{% if l.fine %}${{ '%.2f'|format(l.fine) }}{% else %}None{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+{% endblock %}

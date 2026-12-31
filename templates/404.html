@@ -1,12 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}404 · ShelfWise{% endblock %}
+{% block title %}{{ title }} | ShelfWise{% endblock %}
 {% block content %}
-  <div class="card stack" style="text-align:center">
-    <h1>404 – Page Not Found</h1>
-    <p class="subtitle">The page you’re looking for doesn’t exist.</p>
-    <div>
-      <a class="btn btn-primary" href="/">Return Home</a>
-    </div>
-  </div>
+<div class="page narrow"><h1>{{ title }}</h1><p>{{ text }}</p><p><a class="btn" href="/">Go to the shelf</a></p></div>
 {% endblock %}
-
