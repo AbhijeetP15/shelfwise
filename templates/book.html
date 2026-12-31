@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import tome, spine, stock, csrf %}
+{% block title %}{{ book.title }} | ShelfWise{% endblock %}
+{% block content %}
+<div class="page">
+  <article class="single">
+    {{ tome(book) }}
+    <div class="blurb">
+      <h1>{{ book.title }}</h1>
+      <p class="by">{{ book.author }}</p>
+      <p class="facts"><a href="/books?genre={{ book.genre|urlencode }}">{{ book.genre }}</a> {{ stock(book.copies) }}</p>
+      <p class="isbn">ISBN {{ book.isbn }}</p>
+      <div class="actions">
+        {% if role == 'librarian' %}
+          <a class="btn" href="/edit_book/{{ book.id }}">Edit this book</a>
+          <form method="post" action="/delete_book/{{ book.id }}" data-confirm="Delete “{{ book.title }}”? This can't be undone.">{{ csrf() }}<button class="textlink danger">Delete</button></form>
+        {% elif has_it %}
+          <form method="post" action="/return_book/{{ book.id }}">{{ csrf() }}<button class="btn">Return it</button></form>
+          <span>You have this one out.</span>
+        {% elif book.copies == 0 %}
+          <button class="btn" disabled>Every copy is out</button>
+        {% elif role == 'member' %}
+          <form method="post" action="/borrow_book/{{ book.id }}">{{ csrf() }}<input type="hidden" name="next" value="/books/{{ book.id }}"><button class="btn">Borrow it</button></form>
+        {% else %}
+          <form method="post" action="/demo">{{ csrf() }}<input type="hidden" name="next" value="/books/{{ book.id }}"><button class="btn">Continue as a guest to borrow</button></form>
+          <a class="textlink" href="/login_member?next=/books/{{ book.id }}">Log in</a>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% if neighbours %}
+  <section class="nearby">
+    <h2>Shelved nearby</h2>
+    <div class="shelf short">{% for b in neighbours %}{{ spine(b) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
